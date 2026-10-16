@@ -1,8 +1,9 @@
-import React, { useMemo } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import React, { useMemo, useState, useEffect } from "react";
 import { X, TrendingUp, TrendingDown, Scale, FileText } from "lucide-react";
 import { useTransactions } from "@/store/useTransactions";
 import { formatCurrency, formatCompactCurrency, cn, parseLocalDate } from "@/lib/utils";
+
+const PAGE_SIZE = 40;
 
 interface ResponsibleDetailModalProps {
     isOpen: boolean;
@@ -18,6 +19,11 @@ interface ResponsibleDetailModalProps {
 
 export const ResponsibleDetailModal = ({ isOpen, onClose, stats }: ResponsibleDetailModalProps) => {
     const transactions = useTransactions(state => state.transactions);
+    const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+
+    useEffect(() => {
+        if (isOpen) setVisibleCount(PAGE_SIZE);
+    }, [isOpen, stats.name]);
 
     const responsibleTransactions = useMemo(() => {
         return transactions
@@ -111,13 +117,10 @@ export const ResponsibleDetailModal = ({ isOpen, onClose, stats }: ResponsibleDe
                         </div>
                     ) : (
                         <div className="flex flex-col gap-3">
-                            <AnimatePresence mode="popLayout">
-                                {responsibleTransactions.map((tr) => (
-                                    <motion.div 
+                                {responsibleTransactions.slice(0, visibleCount).map((tr) => (
+                                    <div 
                                         key={tr.id}
-                                        initial={{ opacity: 0, y: 10 }}
-                                        animate={{ opacity: 1, y: 0 }}
-                                        className="bg-white/[0.03] border border-[var(--theme-border)] rounded-2xl p-5 flex flex-col sm:flex-row gap-4 sm:items-center justify-between hover:bg-white/[0.05] transition-all"
+                                        className="bg-white/[0.03] border border-[var(--theme-border)] rounded-2xl p-5 flex flex-col sm:flex-row gap-4 sm:items-center justify-between"
                                     >
                                         <div className="flex items-center gap-4 min-w-0">
                                             <div className={cn(
@@ -154,6 +157,13 @@ export const ResponsibleDetailModal = ({ isOpen, onClose, stats }: ResponsibleDe
                                                 tr.type === "income" ? "text-emerald-400" : "text-rose-400"
                                             )}>
                                                 {tr.type === "income" ? "+" : "-"} {formatCurrency(tr.effectiveAmount)}
+                                            </span>
+                                        </div>
+                                    </div>
+                                ))}
+                            {visibleCount < responsibleTransactions.length && (
+                                <button
+                                    onClick={() => setVisibleCount(c => c + PAGE_SIZE)}
                                             </span>
                                         </div>
                                     </motion.div>

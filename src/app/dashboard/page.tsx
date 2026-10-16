@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import dynamic from "next/dynamic";
 import { useAuth } from "@/hooks/useAuth";
 import { useTransactions } from "@/store/useTransactions";
@@ -22,6 +22,31 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { ModuleBook } from "@/components/features/Dashboard/ModuleBook";
+
+// Anima un número desde 0 (o desde el valor mostrado) hasta el valor real
+function useCountUp(target: number, duration = 1800) {
+    const [value, setValue] = useState(0);
+    const currentRef = useRef(0);
+
+    useEffect(() => {
+        const from = currentRef.current;
+        if (from === target) return;
+        const start = performance.now();
+        let raf: number;
+        const tick = (now: number) => {
+            const p = Math.min((now - start) / duration, 1);
+            const eased = 1 - Math.pow(1 - p, 3); // easeOutCubic
+            const v = p >= 1 ? target : Math.round(from + (target - from) * eased);
+            currentRef.current = v;
+            setValue(v);
+            if (p < 1) raf = requestAnimationFrame(tick);
+        };
+        raf = requestAnimationFrame(tick);
+        return () => cancelAnimationFrame(raf);
+    }, [target, duration]);
+
+    return value;
+}
 
 export default function DashboardPage() {
     const { profile, user } = useAuth();
@@ -64,6 +89,10 @@ export default function DashboardPage() {
             count: transactions.length
         };
     }, [transactions]);
+
+    const animBalance = useCountUp(stats.balance);
+    const animIncome = useCountUp(stats.income);
+    const animExpense = useCountUp(stats.expense);
 
     // --- SPARKLINE: Generar datos de tendencia patrimonial ---
     const sparklinePoints = useMemo(() => {
@@ -165,7 +194,7 @@ export default function DashboardPage() {
                                     filter: 'drop-shadow(0 4px 24px rgba(255,255,255,0.15))',
                                 }}
                             >
-                                {formatCurrency(stats.balance).replace('$', '$ ')}
+                                {formatCurrency(animBalance).replace('$', '$ ')}
                             </h2>
                         </div>
 
@@ -211,7 +240,7 @@ export default function DashboardPage() {
                                 </div>
                                 <div className="relative flex flex-col items-start min-w-0">
                                     <span className="text-emerald-300 text-base sm:text-lg landscape:text-xs font-black tracking-tight leading-tight w-full drop-shadow-[0_0_10px_rgba(52,211,153,0.3)] truncate">
-                                        + {formatCurrency(stats.income).replace('$', '$ ')}
+                                        + {formatCurrency(animIncome).replace('$', '$ ')}
                                     </span>
                                     <span className="text-[9px] sm:text-[10px] font-black text-emerald-500/70 uppercase tracking-[0.2em] mt-0.5">
                                         Ingresos Totales
@@ -227,7 +256,7 @@ export default function DashboardPage() {
                                 </div>
                                 <div className="relative flex flex-col items-start min-w-0">
                                     <span className="text-rose-300 text-base sm:text-lg landscape:text-xs font-black tracking-tight leading-tight w-full drop-shadow-[0_0_10px_rgba(251,113,133,0.3)] truncate">
-                                        - {formatCurrency(stats.expense).replace('$', '$ ')}
+                                        - {formatCurrency(animExpense).replace('$', '$ ')}
                                     </span>
                                     <span className="text-[9px] sm:text-[10px] font-black text-rose-500/70 uppercase tracking-[0.2em] mt-0.5">
                                         Gastos Totales
