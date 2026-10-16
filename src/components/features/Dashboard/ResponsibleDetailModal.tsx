@@ -164,12 +164,13 @@ export const ResponsibleDetailModal = ({ isOpen, onClose, stats }: ResponsibleDe
                             {visibleCount < responsibleTransactions.length && (
                                 <button
                                     onClick={() => setVisibleCount(c => c + PAGE_SIZE)}
-                                            </span>
-                                        </div>
-                                    </motion.div>
-                                ))}
-                            </AnimatePresence>
+                                    className="mt-2 py-4 rounded-2xl border border-[var(--theme-border)] bg-[var(--theme-glass)] text-[11px] font-black uppercase tracking-widest text-[var(--theme-text-muted)] active:scale-[0.98]"
+                                >
+                                    Ver más ({responsibleTransactions.length - visibleCount} restantes)
+                                </button>
+                            )}
                         </div>
+
                     )}
                 </div>
 
