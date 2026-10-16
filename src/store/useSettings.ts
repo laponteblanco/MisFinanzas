@@ -19,6 +19,12 @@ export interface Responsible {
 // Cache TTL en milisegundos (60 segundos)
 const SETTINGS_CACHE_TTL = 60_000;
 
+// Ordena categorías alfabéticamente (español, ignora mayúsculas/tildes)
+const sortCategories = (cats: Category[]): Category[] =>
+    [...cats].sort((a, b) =>
+        a.name.localeCompare(b.name, 'es', { sensitivity: 'base' })
+    );
+
 interface SettingsState {
     categories: Category[];
     responsibles: Responsible[];
@@ -71,7 +77,7 @@ export const useSettings = create<SettingsState>((set, get) => ({
                 supabase.from("responsibles_list").select("*").eq("user_id", userId)
             ]);
 
-            if (!catsRes.error) set({ categories: catsRes.data || [] });
+            if (!catsRes.error) set({ categories: sortCategories(catsRes.data || []) });
             if (!respsRes.error) set({ responsibles: respsRes.data || [] });
             set({ _lastFetchedAt: Date.now(), _cachedUserId: userId });
         } catch (err) {
@@ -89,7 +95,7 @@ export const useSettings = create<SettingsState>((set, get) => ({
             .single();
         
         if (!error && data) {
-            set(state => ({ categories: [...state.categories, data], _lastFetchedAt: null }));
+            set(state => ({ categories: sortCategories([...state.categories, data]), _lastFetchedAt: null }));
         }
     },
 
@@ -103,7 +109,7 @@ export const useSettings = create<SettingsState>((set, get) => ({
         
         if (!error && data) {
             set(state => ({ 
-                categories: state.categories.map(c => c.id === id ? data : c),
+                categories: sortCategories(state.categories.map(c => c.id === id ? data : c)),
                 _lastFetchedAt: null
             }));
         }
