@@ -43,6 +43,8 @@ interface TransactionState {
   currentUserId: string | null;
   _lastFetchedAt: number | null;
   _cachedUserId: string | null;
+  // true cuando ya se cargó TODO el historial (los totales son confiables)
+  historyLoaded: boolean;
 
   
   // Actions
@@ -71,6 +73,7 @@ export const useTransactions = create<TransactionState>((set, get) => ({
   currentUserId: null,
   _lastFetchedAt: null,
   _cachedUserId: null,
+  historyLoaded: false,
 
 
   setIsFormOpen: (open) => set({ isFormOpen: open }),
@@ -95,6 +98,8 @@ export const useTransactions = create<TransactionState>((set, get) => ({
     }
 
     if (loading) return;
+    // Si cambia el usuario, los totales dejan de ser confiables hasta cargar todo
+    if (_cachedUserId !== userId) set({ historyLoaded: false });
     set({ loading: true });
     
     try {
@@ -129,7 +134,10 @@ export const useTransactions = create<TransactionState>((set, get) => ({
 
       // 2. Carga en segundo plano (background) del historial completo (hasta 2000)
       // Solo es necesaria si la consulta rápida trajo el máximo posible de 100 registros
-      if (txRes.data && txRes.data.length === 100) {
+      if (!txRes.data || txRes.data.length < 100) {
+        // La carga rápida ya trajo todo: totales confiables
+        set({ historyLoaded: true });
+      } else {
         supabase.from("transactions")
           .select("*")
           .eq("user_id", userId)
@@ -143,7 +151,9 @@ export const useTransactions = create<TransactionState>((set, get) => ({
               get().applyFilters();
               get().calculateKPIs();
             }
-          });
+            // Éxito o error, dejamos de esperar el historial completo
+            set({ historyLoaded: true });
+          }, () => set({ historyLoaded: true }));
       }
     } catch (err) {
       console.error("Error al cargar transacciones:", err);

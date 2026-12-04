@@ -51,6 +51,7 @@ function useCountUp(target: number, duration = 1800) {
 export default function DashboardPage() {
     const { profile, user } = useAuth();
     const transactions = useTransactions(s => s.transactions);
+    const historyLoaded = useTransactions(s => s.historyLoaded);
     const setIsFormOpen = useTransactions(s => s.setIsFormOpen);
     const fetchTransactions = useTransactions(s => s.fetchTransactions);
     const availableResponsibles = useSettings(s => s.responsibles);
@@ -90,13 +91,15 @@ export default function DashboardPage() {
         };
     }, [transactions]);
 
-    const animBalance = useCountUp(stats.balance);
-    const animIncome = useCountUp(stats.income);
-    const animExpense = useCountUp(stats.expense);
+    // Hasta que no esté cargado TODO el historial, no mostramos totales parciales
+    // (con solo las últimas transacciones el saldo salía negativo)
+    const animBalance = useCountUp(historyLoaded ? stats.balance : 0);
+    const animIncome = useCountUp(historyLoaded ? stats.income : 0);
+    const animExpense = useCountUp(historyLoaded ? stats.expense : 0);
 
     // --- SPARKLINE: Generar datos de tendencia patrimonial ---
     const sparklinePoints = useMemo(() => {
-        if (transactions.length === 0) return "";
+        if (!historyLoaded || transactions.length === 0) return "";
         
         const sorted = [...transactions].sort((a, b) => 
             parseLocalDate(a.date).getTime() - parseLocalDate(b.date).getTime()
@@ -134,7 +137,7 @@ export default function DashboardPage() {
             const y = padding + (1 - (val - min) / range) * (height - padding * 2);
             return `${i === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`;
         }).join(' ');
-    }, [transactions]);
+    }, [transactions, historyLoaded]);
 
     return (
         <div className="p-4 md:p-10 max-w-5xl mx-auto space-y-8 landscape:space-y-4 animate-in fade-in duration-700">

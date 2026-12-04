@@ -269,6 +269,10 @@ export const TransactionForm = ({ isOpen, onClose }: TransactionFormProps) => {
                                     <input 
                                         autoFocus
                                         type="text" 
+                                        inputMode="numeric"
+                                        pattern="[0-9]*"
+                                        enterKeyHint="next"
+                                        autoComplete="off"
                                         className="input-amount-hero bg-transparent outline-none placeholder:opacity-30 border-none focus:ring-0 p-0 m-0 text-left"
                                         style={{ 
                                             color: 'inherit',
